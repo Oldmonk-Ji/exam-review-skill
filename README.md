@@ -36,7 +36,7 @@ python /path/to/exam-review-skill/scripts/build_review.py input.json output.html
 python /path/to/exam-review-skill/scripts/build_review.py --help
 ```
 
-图片相对路径基于 input.json 所在目录。先创建输出目录；指定的 output.html 会被写入。用 tests/fixtures/mixed.json、reveal.json 或 notes.json 可运行不含课程私人资料的示例。
+图片相对路径基于 input.json 所在目录。用小节的 `figures` 把重点图放在对应讲解旁，见 [课程复习图解](references/course-review-visuals.md)。先创建输出目录；指定的 output.html 会被写入。用 tests/fixtures/mixed.json、reveal.json 或 notes.json 可运行不含课程私人资料的示例。
 
 PDF 是可选工序，使用环境可用的排版工具及实际字体，见 [PDF 工作流](references/pdf-workflow.md)。PPTX 用适当解析器或先转换，不能直接当作 PDF 交给 PyMuPDF。
 

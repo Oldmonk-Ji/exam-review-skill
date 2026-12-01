@@ -32,6 +32,19 @@ def render_question(q):
     return '\n'.join(out)
 
 
+def render_figure(figure, input_dir):
+    path = Path(figure['path'])
+    if not path.is_absolute():
+        if input_dir is None:
+            raise ValueError('Relative figure paths require input_dir')
+        path = Path(input_dir) / path
+    encoded = base64.b64encode(path.read_bytes()).decode('ascii')
+    mime = {'.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.gif':'image/gif','.webp':'image/webp'}[path.suffix.lower()]
+    caption = html.escape(figure['caption'])
+    alt = html.escape(figure.get('alt', figure['caption']))
+    return '<figure class="lecture-figure"><img src="data:%s;base64,%s" alt="%s"><figcaption>%s</figcaption></figure>' % (mime, encoded, alt, caption)
+
+
 def build(data, input_dir=None):
     """Build HTML. Relative figure paths require the input JSON directory."""
     validate(data)
@@ -76,17 +89,11 @@ def build(data, input_dir=None):
             en_title=('<span class="lesson-en" lang="en">%s</span>' % html.escape(s['english_title'])) if s.get('english_title') else ''
             notation=('<div class="notation"><strong>先认识这里的符号</strong>%s</div>' % base.blocks(s['symbols'])) if s.get('symbols') else ''
             pages=('<p class="source">对应讲义：%s</p>' % html.escape(s['pages'])) if s.get('pages') else ''
-            body.append('<article class="chapter-notes lesson" id="%s"><h3>%s%s</h3>%s%s%s%s<p class="lesson-links"><a href="#learning-index">↑ 返回讲解目录</a> · <a href="#practice-%s">本讲练习 →</a></p></article>' % (html.escape(s['id']),html.escape(s['title']),en_title,pages,notation,pairs,base.blocks(s['body']),c['id']))
+            figures = ''.join(render_figure(figure, input_dir) for figure in s.get('figures', []))
+            body.append('<article class="chapter-notes lesson" id="%s"><h3>%s%s</h3>%s%s%s%s%s<p class="lesson-links"><a href="#learning-index">↑ 返回讲解目录</a> · <a href="#practice-%s">本讲练习 →</a></p></article>' % (html.escape(s['id']),html.escape(s['title']),en_title,pages,notation,pairs,base.blocks(s['body']),figures,c['id']))
         if c['id'] not in question_chapters:
             body = [item.replace(' · <a href="#practice-%s">本讲练习 →</a>' % c['id'], '') for item in body]
-        for figure in c.get('figures',[]):
-            path=Path(figure['path'])
-            if not path.is_absolute():
-                if input_dir is None: raise ValueError('Relative figure paths require input_dir')
-                path=Path(input_dir)/path
-            encoded=base64.b64encode(path.read_bytes()).decode('ascii')
-            mime={'.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.gif':'image/gif','.webp':'image/webp'}[path.suffix.lower()]
-            body.append('<figure class="lecture-figure"><img src="data:%s;base64,%s" alt="%s"><figcaption>%s</figcaption></figure>' % (mime,encoded,html.escape(figure['caption']),html.escape(figure['caption'])))
+        body.extend(render_figure(figure, input_dir) for figure in c.get('figures', []))
         if c['id'] in question_chapters: body.append('<h3 id="practice-%s">精选练习 · %s</h3>' % (c['id'],html.escape(c['title'])))
         for q in questions:
             if q['chapter'] == c['id']:
@@ -136,7 +143,7 @@ def build(data, input_dir=None):
         })();
         '''
     scripts += [js, extras]
-    css=''' .source{font-size:12px;color:var(--muted)} nav{margin:12px 0}a{color:var(--accent)}.fs-row{flex-wrap:wrap}.q[hidden]{display:none}.controls{display:flex;gap:12px;flex-wrap:wrap}.controls label{display:flex;gap:6px;align-items:center}input,select,textarea{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px}textarea{display:block;width:100%;min-height:110px;margin:10px 0}.bookmark{margin-left:auto;cursor:pointer}.bookmarked{border:2px solid var(--accent2)}.q-top{flex-wrap:wrap}.lecture-figure{margin:16px 0}.lecture-figure img{max-width:100%;height:auto}.lecture-figure figcaption{color:var(--muted);font-size:12px}.exam-active .sol,.exam-active .lecture-figure,.exam-active .source{display:none!important}.exam-active .opt.correct,.exam-active .opt.wrong{color:var(--text)!important;background:var(--card)!important;border-color:var(--line)!important}.exam-active .chapter>.ch-title~p,.exam-active .chapter>.ch-title~ul,.exam-active .chapter>.ch-title~ol,.exam-active .chapter>.ch-title~.tbl-wrap{display:none}@media print{header.hero{position:static}.controls,.bookmark,.reset,.rev-btn,textarea{display:none}.sol{display:block!important}.q{break-inside:avoid}}'''
+    css=''' .source{font-size:12px;color:var(--muted)} nav{margin:12px 0}a{color:var(--accent)}.fs-row{flex-wrap:wrap}.q[hidden]{display:none}.controls{display:flex;gap:12px;flex-wrap:wrap}.controls label{display:flex;gap:6px;align-items:center}input,select,textarea{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px}textarea{display:block;width:100%;min-height:110px;margin:10px 0}.bookmark{margin-left:auto;cursor:pointer}.bookmarked{border:2px solid var(--accent2)}.q-top{flex-wrap:wrap}.lecture-figure{margin:16px 0;break-inside:avoid}.lecture-figure img{max-width:100%;height:auto}.lecture-figure figcaption{color:var(--muted);font-size:12px}.exam-active .sol,.exam-active .lecture-figure,.exam-active .source{display:none!important}.exam-active .opt.correct,.exam-active .opt.wrong{color:var(--text)!important;background:var(--card)!important;border-color:var(--line)!important}.exam-active .chapter>.ch-title~p,.exam-active .chapter>.ch-title~ul,.exam-active .chapter>.ch-title~ol,.exam-active .chapter>.ch-title~.tbl-wrap{display:none}@media print{header.hero{position:static}.controls,.bookmark,.reset,.rev-btn,textarea{display:none}.sol{display:block!important}.q{break-inside:avoid}}'''
     css += '.exam-active .chapter-notes,.exam-active #final-stats{display:none!important}'
     css += '.lesson{padding:18px 0;border-top:1px solid var(--line);line-height:1.95}.lesson h3{font-size:22px;color:var(--accent)}.learning-index ul{columns:2}.learning-index li{break-inside:avoid;margin:8px 0}.lesson-links{font-size:14px}.learning-purpose{background:var(--bg);padding:12px;border-radius:8px;font-size:14px}html{scroll-behavior:smooth}article[id],h3[id],section[id]{scroll-margin-top:110px}.exam-active .learning-index,.exam-active .learning-purpose,.exam-active nav{display:none!important}.katex-display{overflow-x:auto;overflow-y:hidden}@media(max-width:700px){.learning-index ul{columns:1}.lesson h3{font-size:19px}}'
     css += 'html{scroll-behavior:auto}.mi{display:inline-block;max-width:100%;overflow-x:auto;vertical-align:middle;padding:2px 0}.lesson p,.source,.qtext,.sol-body{overflow-wrap:anywhere}article[id],h3[id],section[id]{scroll-margin-top:130px}@media(max-width:700px){header.hero{position:static}article[id],h3[id],section[id]{scroll-margin-top:16px}.controls label{flex-wrap:wrap;max-width:100%}.controls input,.controls select{max-width:100%}.final-stats .fs-row>span{min-width:0!important}}'

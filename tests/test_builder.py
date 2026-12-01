@@ -45,11 +45,22 @@ class BuilderTest(unittest.TestCase):
     def test_cli_image_and_optimized_validation(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp);data=fixture();data['chapters'][0]['figures']=[{'path':'image.svg','caption':'Image'}]
+            lesson = data['chapters'][0]['sections'][0]
+            lesson['figures'] = [{'path':'image.svg','caption':'Lesson diagram <source>','alt':'Signal A before B'}]
             (p/'image.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>')
             (p/'input.json').write_text(json.dumps(data))
             cmd=[sys.executable,'-O',str(ROOT/'scripts/build_review.py')]
             run=subprocess.run(cmd+[str(p/'input.json'),str(p/'output.html')],cwd='/',capture_output=True,text=True);self.assertEqual(run.returncode,0,run.stderr)
-            self.assertIn('data:image/svg+xml;base64,',(p/'output.html').read_text())
+            doc = (p/'output.html').read_text()
+            article = doc.split('id="lesson-1"', 1)[1].split('</article>', 1)[0]
+            self.assertIn('data:image/svg+xml;base64,', article)
+            self.assertIn('alt="Signal A before B"', article)
+            self.assertIn('Lesson diagram &lt;source&gt;', article)
+            self.assertIn('alt="Image"', doc.split('</article>', 1)[1])
+            lesson['figures'][0]['alt'] = 42
+            with self.assertRaisesRegex(ValueError, 'figure.alt'):
+                validate(data)
+            lesson['figures'][0]['alt'] = 'Signal A before B'
             data['questions'][0]['answer']='Z';(p/'input.json').write_text(json.dumps(data))
             self.assertNotEqual(subprocess.run(cmd+[str(p/'input.json'),str(p/'output.html')],cwd='/',capture_output=True).returncode,0)
             self.assertEqual(subprocess.run(cmd+['--help'],cwd='/',capture_output=True).returncode,0)

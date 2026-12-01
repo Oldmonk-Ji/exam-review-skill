@@ -29,6 +29,16 @@ def validate(data):
         require(bool(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9-]*', value)), name + ' must contain ASCII letters, numbers or hyphens')
         require(value not in ids, 'Duplicate or reserved ID: ' + value)
         ids.add(value)
+    def figures(container):
+        entries = container.get('figures', [])
+        seq(entries, 'figures')
+        for figure in entries:
+            obj(figure, 'figure')
+            string(figure.get('path'), 'figure.path', True)
+            string(figure.get('caption'), 'figure.caption')
+            if 'alt' in figure:
+                string(figure['alt'], 'figure.alt')
+            require(Path(figure['path']).suffix.lower() in ('.png','.svg','.jpg','.jpeg','.gif','.webp'), 'Unsupported figure extension')
     chapter_ids = set()
     lessons = {}
     for c in chapters:
@@ -50,10 +60,8 @@ def validate(data):
             for pair in s.get('bilingual', []):
                 obj(pair, 'bilingual pair')
                 for key in ('en','zh'): string(pair.get(key), 'bilingual.' + key, True)
-        seq(c.get('figures', []), 'figures')
-        for f in c.get('figures', []):
-            obj(f, 'figure'); string(f.get('path'), 'figure.path', True); string(f.get('caption'), 'figure.caption')
-            require(Path(f['path']).suffix.lower() in ('.png','.svg','.jpg','.jpeg','.gif','.webp'), 'Unsupported figure extension')
+            figures(s)
+        figures(c)
     for q in questions:
         obj(q, 'question'); identifier(q.get('id'), 'question.id')
         string(q.get('chapter'), 'question.chapter')

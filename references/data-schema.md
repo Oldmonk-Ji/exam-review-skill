@@ -29,7 +29,7 @@ A chapter requires `id`, nonempty `title`, `source` (string), and `notes` (strin
 - `sections`: array, each with unique `id`, nonempty `title`, and `body` string.
 - Section strings `english_title`, `symbols`, and `pages` are optional.
 - Section `bilingual`: array of `{ "en": "English explanation", "zh": "中文解释" }` pairs; both strings must be nonempty.
-- `figures`: array of `{ "path": "images/example.png", "caption": "Description" }`. Supported extensions: `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.svg`. Images are embedded as base64 data, SVG only in image context, never injected into the document DOM. Validate image provenance and visual content before publishing.
+- `figures`: array of `{ "path": "images/example.png", "caption": "Description" }`. Supported extensions: `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.svg`. Images are embedded as base64 data, SVG only in image context, never injected into the document DOM. The same optional `figures` array is supported on each section and rendered inside that lesson, after its body. Each figure may provide concise `alt` text describing the key visual relationship. When omitted, the caption is used as alternative text. Put source page or slide references in the caption and follow the [visual workflow](course-review-visuals.md).
 
 The sidebar and section index support English titles, notation, source page ranges and lesson links. Chapters without questions do not get empty practice headings.
 
