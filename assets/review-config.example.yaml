@@ -1,5 +1,5 @@
 # Task contract for the skill agent; existing builders may need adaptation.
-# null means unresolved. Populate from the request before asking missing items.
+# null means unresolved. Reuse confirmed choices; English is the language default.
 schema_version: 1
 preset: null                  # optional: maintainer, or a user-named preset
 materials:
@@ -14,10 +14,10 @@ study:
   custom_outline: []
   sequence: null             # explain_then_practise | practise_then_review | separate
 language:
-  explanation: null          # zh | en | bilingual | user-specified
-  question: null
-  solution: null
-  bilingual_layout: null     # en_then_zh | side_by_side | zh_with_en_terms
+  explanation: en            # default en; explicit user language overrides
+  question: en
+  solution: en               # complete answer, not only English keywords
+  bilingual_layout: en_with_collapsed_zh  # optional Chinese support; another layout must be explicit
   terminology: null          # first_use_inline | per_chapter | glossary | custom
 math:
   foundation: null           # beginner | standard | advanced

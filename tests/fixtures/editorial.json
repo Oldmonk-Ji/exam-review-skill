@@ -1,0 +1,66 @@
+{
+  "title": "Synthetic engineering review",
+  "status": "Public test data, not a course examination",
+  "chapters": [
+    {
+      "id": "electricity",
+      "title": "Electrical measurements",
+      "source": "Synthetic notes",
+      "notes": "State the voltage and current at the same operating point before calculating power.",
+      "sections": [
+        {
+          "id": "input-power",
+          "title": "Calculate electrical input power",
+          "body": "For a DC device at the stated operating point, electrical input power is $P=VI$. The voltage is measured across the device and the current through it.",
+          "bilingual": [{"en": "Multiplying volts by amperes gives watts.", "zh": "电压与电流相乘得到功率。"}]
+        }
+      ]
+    },
+    {
+      "id": "energy",
+      "title": "Energy conversion",
+      "source": "Synthetic notes",
+      "notes": "A power balance identifies useful output and losses.",
+      "sections": [
+        {
+          "id": "efficiency",
+          "title": "Interpret efficiency",
+          "body": "At steady state, input power equals useful output power plus losses. Efficiency is useful output divided by input. This definition requires the input and output to refer to the same system boundary."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q1",
+      "chapter": "electricity",
+      "lesson_id": "input-power",
+      "type": "reveal",
+      "points": 25,
+      "text": "A DC device operates at steady state with a voltage of 12 V and a current of 2 A. Its useful mechanical output is 18 W. Use this system boundary for both parts.\n\n(a) Calculate the electrical input power and state its unit. [12 marks]\n\n(b) Calculate the efficiency and the power lost. Check that your result satisfies the steady-state power balance. [13 marks]",
+      "solution": "(a) The electrical input power is P = VI = 12 × 2 = 24 W.\n\n(b) Efficiency is 18/24 = 0.75, or 75%. The loss is 24 − 18 = 6 W. The balance 24 W = 18 W + 6 W accounts for the full input at steady state.",
+      "solution_zh": "先计算输入功率，再以同一系统边界计算效率和损耗。",
+      "source": "Original synthetic practice question"
+    }
+  ],
+  "coverage": [
+    {
+      "lesson_id": "input-power",
+      "question_id": "Q1",
+      "subpart": "a",
+      "assessed_skill": "Calculate electrical input power with units",
+      "prompt_evidence": "Calculate the electrical input power and state its unit.",
+      "answer_evidence": "The electrical input power is P = VI = 12 × 2 = 24 W.",
+      "rationale": "The prompt requires a numerical power calculation from the provided voltage and current; the answer performs that calculation and states watts."
+    },
+    {
+      "lesson_id": "efficiency",
+      "question_id": "Q1",
+      "subpart": "b",
+      "assessed_skill": "Calculate efficiency and verify a power balance",
+      "prompt_evidence": "Calculate the efficiency and the power lost. Check that your result satisfies the steady-state power balance.",
+      "answer_evidence": "Efficiency is 18/24 = 0.75, or 75%. The loss is 24 − 18 = 6 W. The balance 24 W = 18 W + 6 W accounts for the full input at steady state.",
+      "rationale": "The answer must distinguish useful output from loss and verify conservation, rather than merely mention efficiency."
+    }
+  ]
+}

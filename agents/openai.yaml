@@ -1,4 +1,4 @@
 interface:
   display_name: "课程复习与离线练习"
-  short_description: "按课程材料生成可追溯的双语复习内容、模拟题和离线互动练习"
-  default_prompt: "使用 $exam-review-skill，根据这些课程材料生成复习内容，并按我的题量、语言和输出要求交付。"
+  short_description: "默认英文复习讲义、附完整题干的解析及按知识点审查的模拟练习"
+  default_prompt: "使用 $exam-review-skill，根据课程材料生成英文复习内容与完整题干解析，核对模拟题的实际知识点覆盖，并遵守我指定的题量、语言和格式。"

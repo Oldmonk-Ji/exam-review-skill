@@ -9,6 +9,61 @@ Usage: python tools/verify_html.py path/to/page.html
 Exit code 0 = all checks passed, 1 = failed, 2 = setup problem.
 """
 import os, re, sys, json, shutil, subprocess, tempfile
+from html.parser import HTMLParser
+
+
+def inspect_dom(dom):
+    """Check rendered content, including lecture-only and non-mathematical pages."""
+    m = re.search(r'<div id="selfcheck"[^>]*>(.*?)</div>', dom, re.S)
+    report = {}
+    if m:
+        try:
+            report['selfcheck'] = json.loads(m.group(1))
+        except (ValueError, TypeError):
+            report['selfcheck'] = None
+    stripped = re.sub(r'<script\b.*?</script>', '', dom, flags=re.S | re.I)
+
+    class QuestionText(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.depth = 0
+            self.parts = []
+            self.stems = []
+
+        def handle_starttag(self, tag, attrs):
+            if tag == 'div':
+                if self.depth:
+                    self.depth += 1
+                elif 'qtext' in dict(attrs).get('class', '').split():
+                    self.depth = 1
+                    self.parts = []
+
+        def handle_endtag(self, tag):
+            if tag == 'div' and self.depth:
+                self.depth -= 1
+                if not self.depth:
+                    self.stems.append(''.join(self.parts).strip())
+
+        def handle_data(self, value):
+            if self.depth:
+                self.parts.append(value)
+
+    parser = QuestionText()
+    parser.feed(stripped)
+    report['questionTextCount'] = len(parser.stems)
+    report['emptyQuestionText'] = [i + 1 for i, text in enumerate(parser.stems) if not text]
+    report['katexNodes'] = len(re.findall(r'class="katex"', stripped))
+    report['katexErrors'] = len(re.findall(r'class="[^"]*\bkatex-error\b[^"]*"', stripped))
+    sc = report.get('selfcheck')
+    if not isinstance(sc, dict):
+        sc = {}
+    count = sc.get('questions')
+    report['ok'] = bool(
+        type(count) is int and count >= 0 and count == len(parser.stems)
+        and sc.get('katexLoaded') is True and sc.get('katexErrors') == 0
+        and sc.get('missingAnswers') == [] and not report['emptyQuestionText']
+        and report['katexErrors'] == 0)
+    return report
 
 def find_browser():
     cands = [
@@ -56,23 +111,8 @@ def main():
             dom = f.read()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    m = re.search(r'<div id="selfcheck"[^>]*>(.*?)</div>', dom, re.S)
     report = {'file': os.path.basename(page), 'browser': os.path.basename(browser)}
-    if m:
-        try:
-            report['selfcheck'] = json.loads(m.group(1))
-        except Exception:
-            report['selfcheck'] = {'raw': m.group(1)[:200]}
-    # strip <script> before counting: katex.min.js source contains the
-    # literal string 'katex-error', which would cause false positives.
-    stripped = re.sub(r'<script.*?</script>', '', dom, flags=re.S)
-    report['katexNodes'] = len(re.findall(r'class="katex"', stripped))
-    report['katexErrors'] = stripped.count('katex-error')
-    sc = report.get('selfcheck') or {}
-    report['ok'] = bool(
-        m and sc.get('katexLoaded') is True and sc.get('katexErrors') == 0
-        and not sc.get('missingAnswers') and (sc.get('questions') or 0) > 0
-        and report['katexNodes'] > 0)
+    report.update(inspect_dom(dom))
     print(json.dumps(report, ensure_ascii=False, indent=2))
     sys.exit(0 if report['ok'] else 1)
 

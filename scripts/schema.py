@@ -19,6 +19,7 @@ def validate(data):
         require(isinstance(value, list), name + ' must be an array')
     obj(data, 'review')
     for key in ('title', 'status'): string(data.get(key), key, key == 'title')
+    require(data.get('language', 'en') in ('en', 'zh-CN'), 'language must be en or zh-CN')
     chapters, questions = data.get('chapters'), data.get('questions')
     seq(chapters, 'chapters'); seq(questions, 'questions')
     require(bool(chapters), 'At least one chapter is required')
@@ -69,8 +70,9 @@ def validate(data):
         string(q.get('type'), 'question.type')
         require(q['type'] in ('mcq','tf','reveal'), 'Unknown question type')
         for key in ('text','solution','source'): string(q.get(key), 'question.' + key, True)
-        for key in ('difficulty','family','unique_focus'):
+        for key in ('difficulty','family','unique_focus','solution_zh'):
             if key in q: string(q[key], 'question.' + key)
+        figures(q)
         if 'lesson_id' in q:
             string(q['lesson_id'], 'lesson_id')
             require(q['lesson_id'] in lessons[q['chapter']], 'lesson_id must reference this chapter or one of its sections')
@@ -85,6 +87,19 @@ def validate(data):
             require(q.get('answer') in opts, 'MCQ answer must identify an option')
         elif q['type'] == 'tf': require(q.get('answer') in ('T','F'), 'TF answer must be T or F')
         elif 'options' in q: require(q['options'] == {}, 'Reveal questions cannot have options')
+    coverage = data.get('coverage', [])
+    seq(coverage, 'coverage')
+    question_ids = {q['id'] for q in questions}
+    coverage_lessons = {s['id'] for c in chapters for s in c.get('sections', [])}
+    coverage_lessons.update(c['id'] for c in chapters if not c.get('sections'))
+    for entry in coverage:
+        obj(entry, 'coverage entry')
+        for key in ('lesson_id', 'question_id', 'assessed_skill', 'prompt_evidence', 'answer_evidence', 'rationale'):
+            string(entry.get(key), 'coverage.' + key, True)
+        require(entry['lesson_id'] in coverage_lessons, 'coverage.lesson_id must reference a section or a chapter without sections')
+        require(entry['question_id'] in question_ids, 'Unknown coverage.question_id')
+        if 'subpart' in entry:
+            string(entry['subpart'], 'coverage.subpart', True)
     for key in ('sidebar','collapse_index'):
         if key in data: require(type(data[key]) is bool, key + ' must be boolean')
     if 'storage_digest' in data:
